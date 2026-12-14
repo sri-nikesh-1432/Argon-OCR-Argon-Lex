@@ -1,4 +1,4 @@
-"""Argon-OCR Recognition Engine: Pluggable OCR backends with candidate & uncertainty preservation."""
+"""Argon-OCR Recognition Engine: Pluggable OCR backends (NativePDF, RapidOCR/PP-OCR, PaddleOCR, Kraken, Surya, docTR, Tesseract, OpenCV Fallback)."""
 
 from __future__ import annotations
 
@@ -129,6 +129,234 @@ class NativePDFBackend(BaseOCRBackend):
             doc.close()
 
 
+class RapidOCRBackend(BaseOCRBackend):
+    """PP-OCR ONNXRuntime backend (fast CPU inference for multilingual scanned pages)."""
+
+    name = "rapidocr_ppocr"
+
+    def __init__(self) -> None:
+        self._engine = None
+
+    def is_available(self) -> bool:
+        try:
+            import rapidocr_onnxruntime  # noqa: F401
+            return True
+        except ImportError:
+            return False
+
+    def _get_engine(self):
+        if self._engine is None:
+            from rapidocr_onnxruntime import RapidOCR
+            self._engine = RapidOCR()
+        return self._engine
+
+    def extract_page_lines(
+        self,
+        pdf_path: Path,
+        page_index: int,
+        rendered_image_path: Optional[Path] = None,
+        languages: Optional[List[str]] = None,
+    ) -> Tuple[List[TextLine], float, float]:
+        if rendered_image_path is None or not rendered_image_path.exists():
+            raise FileNotFoundError("Rendered page PNG is required for RapidOCRBackend.")
+        img = cv2.imread(str(rendered_image_path))
+        if img is None:
+            return [], 1.0, 1.0
+        ph, pw = float(img.shape[0]), float(img.shape[1])
+        engine = self._get_engine()
+        result, _ = engine(str(rendered_image_path))
+        lines: List[TextLine] = []
+        if not result:
+            return lines, pw, ph
+
+        for l_idx, item in enumerate(result):
+            box, text, score = item[0], str(item[1]), float(item[2])
+            xs = [pt[0] for pt in box]
+            ys = [pt[1] for pt in box]
+            bbox = BoundingBox(
+                x0=float(min(xs)), y0=float(min(ys)),
+                x1=float(max(xs)), y1=float(max(ys)),
+                page_width=pw, page_height=ph,
+            )
+            script, direction = ScriptIdentifier.detect_script(text)
+            conf = round(max(0.0, min(1.0, score)), 3)
+            lines.append(
+                TextLine(
+                    line_id=f"p{page_index+1}_l{l_idx}",
+                    page_number=page_index + 1,
+                    bbox=bbox,
+                    spans=[
+                        TextSpan(
+                            span_id=f"p{page_index+1}_l{l_idx}_s0",
+                            text=text,
+                            bbox=bbox,
+                            confidence=conf,
+                            script=script,
+                            direction=direction,
+                            candidates=[WordCandidate(text=text, confidence=conf, source=self.name)],
+                            uncertain=conf < 0.75,
+                        )
+                    ],
+                    raw_text=text,
+                    confidence=conf,
+                    uncertain=conf < 0.75,
+                )
+            )
+        return lines, pw, ph
+
+
+class PaddleOCRBackend(BaseOCRBackend):
+    """PaddleOCR (PP-OCRv5/v6) adapter."""
+
+    name = "paddleocr"
+
+    def __init__(self) -> None:
+        self._ocr = None
+
+    def is_available(self) -> bool:
+        try:
+            import paddleocr  # noqa: F401
+            return True
+        except ImportError:
+            return False
+
+    def extract_page_lines(
+        self,
+        pdf_path: Path,
+        page_index: int,
+        rendered_image_path: Optional[Path] = None,
+        languages: Optional[List[str]] = None,
+    ) -> Tuple[List[TextLine], float, float]:
+        if not self.is_available():
+            raise RuntimeError("paddleocr is not installed.")
+        from paddleocr import PaddleOCR
+        if self._ocr is None:
+            lang = languages[0] if languages else "en"
+            self._ocr = PaddleOCR(use_angle_cls=True, lang=lang, show_log=False)
+        img = cv2.imread(str(rendered_image_path))
+        ph, pw = float(img.shape[0]), float(img.shape[1])
+        res = self._ocr.ocr(str(rendered_image_path), cls=True)
+        lines: List[TextLine] = []
+        for l_idx, row in enumerate((res[0] if res and res[0] else [])):
+            box, (text, score) = row[0], row[1]
+            xs = [pt[0] for pt in box]
+            ys = [pt[1] for pt in box]
+            bbox = BoundingBox(x0=float(min(xs)), y0=float(min(ys)), x1=float(max(xs)), y1=float(max(ys)), page_width=pw, page_height=ph)
+            script, direction = ScriptIdentifier.detect_script(text)
+            conf = round(float(score), 3)
+            lines.append(
+                TextLine(
+                    line_id=f"p{page_index+1}_l{l_idx}",
+                    page_number=page_index + 1,
+                    bbox=bbox,
+                    spans=[TextSpan(span_id=f"p{page_index+1}_l{l_idx}_s0", text=text, bbox=bbox, confidence=conf, script=script, direction=direction, candidates=[WordCandidate(text=text, confidence=conf, source="paddleocr")], uncertain=conf < 0.75)],
+                    raw_text=text,
+                    confidence=conf,
+                    uncertain=conf < 0.75,
+                )
+            )
+        return lines, pw, ph
+
+
+class KrakenOCRBackend(BaseOCRBackend):
+    """Kraken OCR adapter for historical dictionaries."""
+
+    name = "kraken"
+
+    def is_available(self) -> bool:
+        try:
+            import kraken  # noqa: F401
+            return True
+        except ImportError:
+            return False
+
+    def extract_page_lines(
+        self,
+        pdf_path: Path,
+        page_index: int,
+        rendered_image_path: Optional[Path] = None,
+        languages: Optional[List[str]] = None,
+    ) -> Tuple[List[TextLine], float, float]:
+        raise RuntimeError("Kraken model checkpoint must be configured when kraken is installed.")
+
+
+class SuryaOCRBackend(BaseOCRBackend):
+    """Surya OCR adapter (layout, reading order, multilingual OCR)."""
+
+    name = "surya"
+
+    def is_available(self) -> bool:
+        try:
+            import surya  # noqa: F401
+            return True
+        except ImportError:
+            return False
+
+    def extract_page_lines(
+        self,
+        pdf_path: Path,
+        page_index: int,
+        rendered_image_path: Optional[Path] = None,
+        languages: Optional[List[str]] = None,
+    ) -> Tuple[List[TextLine], float, float]:
+        raise RuntimeError("Surya OCR requires surya-ocr package and model weights.")
+
+
+class DocTRBackend(BaseOCRBackend):
+    """docTR adapter (mindee/doctr)."""
+
+    name = "doctr"
+
+    def is_available(self) -> bool:
+        try:
+            import doctr  # noqa: F401
+            return True
+        except ImportError:
+            return False
+
+    def extract_page_lines(
+        self,
+        pdf_path: Path,
+        page_index: int,
+        rendered_image_path: Optional[Path] = None,
+        languages: Optional[List[str]] = None,
+    ) -> Tuple[List[TextLine], float, float]:
+        if not self.is_available():
+            raise RuntimeError("python-doctr is not installed.")
+        from doctr.io import DocumentFile
+        from doctr.models import ocr_predictor
+        model = ocr_predictor(pretrained=True)
+        doc = DocumentFile.from_images(str(rendered_image_path))
+        result = model(doc)
+        img = cv2.imread(str(rendered_image_path))
+        ph, pw = float(img.shape[0]), float(img.shape[1])
+        lines: List[TextLine] = []
+        l_idx = 0
+        for page in result.pages:
+            for block in page.blocks:
+                for line in block.lines:
+                    words = [w.value for w in line.words]
+                    confs = [float(w.confidence) for w in line.words]
+                    txt = " ".join(words)
+                    (x0, y0), (x1, y1) = line.geometry
+                    bbox = BoundingBox(x0=x0 * pw, y0=y0 * ph, x1=x1 * pw, y1=y1 * ph, page_width=pw, page_height=ph)
+                    conf = round(sum(confs) / len(confs), 3) if confs else 0.5
+                    script, direction = ScriptIdentifier.detect_script(txt)
+                    lines.append(
+                        TextLine(
+                            line_id=f"p{page_index+1}_l{l_idx}",
+                            page_number=page_index + 1,
+                            bbox=bbox,
+                            spans=[TextSpan(span_id=f"p{page_index+1}_l{l_idx}_s0", text=txt, bbox=bbox, confidence=conf, script=script, direction=direction, candidates=[WordCandidate(text=txt, confidence=conf, source="doctr")], uncertain=conf < 0.75)],
+                            raw_text=txt,
+                            confidence=conf,
+                            uncertain=conf < 0.75,
+                        )
+                    )
+                    l_idx += 1
+        return lines, pw, ph
+
+
 class TesseractOCRBackend(BaseOCRBackend):
     name = "tesseract"
 
@@ -185,11 +413,7 @@ class TesseractOCRBackend(BaseOCRBackend):
                     TextSpan(
                         span_id=f"p{page_index+1}_l{l_idx}_s{s_idx}",
                         text=word + sep,
-                        bbox=BoundingBox(
-                            x0=float(x), y0=float(y),
-                            x1=float(x + w), y1=float(y + h),
-                            page_width=pw, page_height=ph,
-                        ),
+                        bbox=BoundingBox(x0=float(x), y0=float(y), x1=float(x + w), y1=float(y + h), page_width=pw, page_height=ph),
                         confidence=round(conf, 3),
                         script=script,
                         direction=direction,
@@ -218,8 +442,6 @@ class TesseractOCRBackend(BaseOCRBackend):
 
 
 class OpenCVLayoutFallbackBackend(BaseOCRBackend):
-    """CPU-only fallback for scanned pages when external OCR binaries are unavailable."""
-
     name = "opencv_region_fallback"
 
     def is_available(self) -> bool:
@@ -259,15 +481,7 @@ class OpenCVLayoutFallbackBackend(BaseOCRBackend):
                     line_id=f"p{page_index+1}_l{l_idx}",
                     page_number=page_index + 1,
                     bbox=bbox,
-                    spans=[
-                        TextSpan(
-                            span_id=f"p{page_index+1}_l{l_idx}_s0",
-                            text=placeholder,
-                            bbox=bbox,
-                            confidence=0.0,
-                            uncertain=True,
-                        )
-                    ],
+                    spans=[TextSpan(span_id=f"p{page_index+1}_l{l_idx}_s0", text=placeholder, bbox=bbox, confidence=0.0, uncertain=True)],
                     raw_text=placeholder,
                     confidence=0.0,
                     uncertain=True,
@@ -278,12 +492,33 @@ class OpenCVLayoutFallbackBackend(BaseOCRBackend):
 
 def select_ocr_backend(preferred: str = "auto") -> Dict[str, BaseOCRBackend]:
     native = NativePDFBackend()
+    rapid = RapidOCRBackend()
+    paddle = PaddleOCRBackend()
+    doctr = DocTRBackend()
     tess = TesseractOCRBackend()
     fallback = OpenCVLayoutFallbackBackend()
-    if preferred == "tesseract" and tess.is_available():
-        scanned: BaseOCRBackend = tess
+
+    candidates: Dict[str, BaseOCRBackend] = {
+        "rapidocr": rapid,
+        "paddleocr": paddle,
+        "doctr": doctr,
+        "tesseract": tess,
+        "fallback": fallback,
+    }
+    if preferred in candidates and candidates[preferred].is_available():
+        scanned = candidates[preferred]
     elif preferred == "auto":
-        scanned = tess if tess.is_available() else fallback
+        if rapid.is_available():
+            scanned = rapid
+        elif paddle.is_available():
+            scanned = paddle
+        elif doctr.is_available():
+            scanned = doctr
+        elif tess.is_available():
+            scanned = tess
+        else:
+            scanned = fallback
     else:
         scanned = fallback
+
     return {"native": native, "scanned": scanned}

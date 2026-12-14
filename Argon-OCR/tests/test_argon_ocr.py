@@ -62,10 +62,18 @@ def test_scanned_pdf_fallback_preserves_uncertainty(tmp_path: Path) -> None:
     assert inspection.overall_type == PDFPageType.SCANNED
     assert inspection.pages[0].rendered_image_path is not None
 
-    result = transcribe_pdf(pdf_path, render_dir=tmp_path / "renders")
+    result = transcribe_pdf(pdf_path, render_dir=tmp_path / "renders", ocr_backend="fallback")
     page = result.pages[0]
     assert page.uncertain_line_count > 0
     assert any(ln.uncertain for ln in page.lines)
+
+
+def test_scanned_pdf_rapidocr_reads_image(tmp_path: Path) -> None:
+    pdf_path = create_scanned_image_pdf(tmp_path / "scanned_real.pdf")
+    result = transcribe_pdf(pdf_path, render_dir=tmp_path / "renders", ocr_backend="auto")
+    page = result.pages[0]
+    assert "KARA" in page.plain_text
+    assert "BORA" in page.plain_text
 
 
 def test_script_identifier_multilingual() -> None:

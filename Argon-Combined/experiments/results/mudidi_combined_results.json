@@ -1,0 +1,14 @@
+[
+  {
+    "dictionary": "Efik-English",
+    "page": "page_13",
+    "gcer": 0.7662,
+    "wer": 0.9325,
+    "markup_f1": 0.0,
+    "entry_f1": 0.0,
+    "mdf_fields_f1": 0.0,
+    "mdf_valid": true,
+    "provenance_links": 8,
+    "runtime_s": 49.6543
+  }
+]

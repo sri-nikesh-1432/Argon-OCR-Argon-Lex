@@ -10,6 +10,7 @@ from src.mdf.serializer import serialize_mdf
 
 _TAG_RE = re.compile(r"</?(?:b|i)>")
 _BOLD_HEAD_RE = re.compile(r"^\s*<b>([^<]+)</b>\s*(.*)$")
+_PHONETIC_RE = re.compile(r"^\s*/([^/]{1,40})/\s*(.*)$")
 _ITALIC_POS_RE = re.compile(r"^\s*<i>([^<]{1,18})</i>\s*(.*)$")
 _PLAIN_POS_RE = re.compile(r"^\s*([A-Za-zА-Яа-яЁё]{1,5}\.(?:\s*[A-Za-z]{1,4}\.)?)\s+(.*)$")
 _HOMONYM_RE = re.compile(r"^(.+?)\s+(\d+|[IVX]+)$")
@@ -148,6 +149,14 @@ def parse_transcription_to_mdf(
                 confidence=0.95 if active_genome else 0.85,
                 source_line_indices=[idx],
             )
+
+            # Check phonological form /.../ immediately after headword
+            m_ph = _PHONETIC_RE.match(rest)
+            if m_ph:
+                current_entry.fields.append(
+                    MDFField(marker="ph", value=m_ph.group(1).strip(), confidence=0.9, source_line_indices=[idx])
+                )
+                rest = m_ph.group(2).strip()
 
             # Check POS immediately after headword
             m_ipos = _ITALIC_POS_RE.match(rest)

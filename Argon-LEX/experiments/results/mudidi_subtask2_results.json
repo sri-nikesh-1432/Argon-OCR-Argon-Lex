@@ -1,0 +1,50 @@
+{
+  "train_dictionaries": [
+    "Chukchi-Russian",
+    "Circassian-English-Turkish",
+    "Efik-English",
+    "Evenki-Russian",
+    "Greek-English",
+    "I\u00f1upiatun Eskimo-English",
+    "Kashmiri-English"
+  ],
+  "test_dictionaries": [
+    "Na-English-Chinese-French",
+    "Nahuatl-French",
+    "Tiri-English"
+  ],
+  "num_train_pages": 7,
+  "num_test_pages": 3,
+  "results": [
+    {
+      "dictionary": "Na-English-Chinese-French",
+      "page": "page_19",
+      "e4_entry_f1": 0.56,
+      "e4_mdf_fields_f1": 0.0633,
+      "argon_lex_entry_f1": 0.875,
+      "argon_lex_mdf_fields_f1": 0.2,
+      "argon_lex_valid_mdf": true,
+      "runtime_s": 0.0386
+    },
+    {
+      "dictionary": "Nahuatl-French",
+      "page": "page_74",
+      "e4_entry_f1": 0.9062,
+      "e4_mdf_fields_f1": 0.1865,
+      "argon_lex_entry_f1": 0.9677,
+      "argon_lex_mdf_fields_f1": 0.2143,
+      "argon_lex_valid_mdf": true,
+      "runtime_s": 0.0226
+    },
+    {
+      "dictionary": "Tiri-English",
+      "page": "page_15",
+      "e4_entry_f1": 0.7229,
+      "e4_mdf_fields_f1": 0.4425,
+      "argon_lex_entry_f1": 0.7317,
+      "argon_lex_mdf_fields_f1": 0.5354,
+      "argon_lex_valid_mdf": true,
+      "runtime_s": 0.0161
+    }
+  ]
+}

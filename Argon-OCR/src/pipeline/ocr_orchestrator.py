@@ -43,11 +43,14 @@ def transcribe_pdf(
         if p_info.is_introductory and not include_intro_in_output:
             continue
         p_idx = p_info.page_number - 1
-        backend = (
-            backends["native"]
-            if p_info.page_type in (PDFPageType.NATIVE, PDFPageType.HYBRID)
-            else backends["scanned"]
-        )
+        # Pure NATIVE PDFs use exact embedded text; SCANNED and HYBRID (e.g. HathiTrust scans
+        # with noisy hidden OCR layers) use visual OCR when a real visual backend is available.
+        if p_info.page_type == PDFPageType.NATIVE:
+            backend = backends["native"]
+        elif p_info.page_type == PDFPageType.HYBRID and backends["scanned"].name == "opencv_region_fallback":
+            backend = backends["native"]
+        else:
+            backend = backends["scanned"]
         rendered = Path(p_info.rendered_image_path) if p_info.rendered_image_path else None
         raw_lines, pw, ph = backend.extract_page_lines(
             path, p_idx, rendered_image_path=rendered, languages=languages

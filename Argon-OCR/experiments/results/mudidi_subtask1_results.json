@@ -1,0 +1,57 @@
+[
+  {
+    "dictionary": "Assyrian-English",
+    "page": "page_352",
+    "page_type": "hybrid",
+    "backend": "rapidocr_ppocr",
+    "gcer": 0.3566,
+    "wer": 0.4839,
+    "markup_f1": 0.0,
+    "read_order_error": 0.9429,
+    "runtime_s": 31.4032
+  },
+  {
+    "dictionary": "Assyrian-English",
+    "page": "page_39",
+    "page_type": "hybrid",
+    "backend": "rapidocr_ppocr",
+    "gcer": 1.0606,
+    "wer": 1.1638,
+    "markup_f1": 0.0,
+    "read_order_error": 1.0,
+    "runtime_s": 32.2028
+  },
+  {
+    "dictionary": "Bengalese-English",
+    "page": "page_105",
+    "page_type": "hybrid",
+    "backend": "rapidocr_ppocr",
+    "gcer": 0.7953,
+    "wer": 0.8943,
+    "markup_f1": 0.0,
+    "read_order_error": 1.0,
+    "runtime_s": 49.4067
+  },
+  {
+    "dictionary": "Bengalese-English",
+    "page": "page_54",
+    "page_type": "hybrid",
+    "backend": "rapidocr_ppocr",
+    "gcer": 0.817,
+    "wer": 0.9568,
+    "markup_f1": 0.0,
+    "read_order_error": 1.0,
+    "runtime_s": 74.8958
+  },
+  {
+    "dictionary": "Efik-English",
+    "page": "page_13",
+    "page_type": "hybrid",
+    "backend": "rapidocr_ppocr",
+    "gcer": 0.7662,
+    "wer": 0.9325,
+    "markup_f1": 0.0,
+    "read_order_error": 1.0,
+    "runtime_s": 41.9591
+  }
+]
