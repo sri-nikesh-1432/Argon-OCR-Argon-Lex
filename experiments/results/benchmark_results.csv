@@ -1,0 +1,13 @@
+experiment,dictionary,gcer,wer,markup_f1,entry_f1,mdf_fields_f1,read_order_error,runtime_s,peak_ram_mb
+E12_LEX_Gold_Trans,ibibio_1col,0.0,0.0,1.0,1.0,1.0,0.0,0.0164,0.135
+E4_SeqLabel_Baseline,ibibio_1col,0.0,0.0,1.0,1.0,0.2727,0.0,0.2121,0.113
+E8_No_Genome_Ablation,ibibio_1col,0.0,0.0,1.0,1.0,1.0,0.0,0.4732,0.0
+E7_Full_ARGON,ibibio_1col,0.0,0.0,1.0,1.0,1.0,0.0,0.2428,0.0
+E12_LEX_Gold_Trans,bambara_2col,0.0,0.0,1.0,1.0,1.0,0.0,0.0048,0.035
+E4_SeqLabel_Baseline,bambara_2col,0.0,0.0,1.0,1.0,0.4,0.0,0.2587,0.138
+E8_No_Genome_Ablation,bambara_2col,0.0,0.0,1.0,1.0,1.0,0.0,0.9048,0.0
+E7_Full_ARGON,bambara_2col,0.0,0.0,1.0,1.0,1.0,0.0,0.4398,0.0
+E12_LEX_Gold_Trans,unseen_custom_abbr,0.0,0.0,1.0,1.0,1.0,0.0,0.0037,0.03
+E4_SeqLabel_Baseline,unseen_custom_abbr,0.0,0.0,1.0,1.0,0.3158,0.0,0.3293,0.074
+E8_No_Genome_Ablation,unseen_custom_abbr,0.0,0.0,1.0,1.0,1.0,0.0,0.2438,0.0
+E7_Full_ARGON,unseen_custom_abbr,0.0,0.0,1.0,1.0,1.0,0.0,0.4431,0.0

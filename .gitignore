@@ -1,0 +1,32 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+dist/
+build/
+.pytest_cache/
+.venv/
+venv/
+
+# Data & gated datasets (NEVER commit restricted dataset or evaluation gold!)
+data/mudidi/
+data/official_test/
+data/uploads/
+*.sqlite
+*.db
+
+# External cloned repos
+external/
+
+# Frontend
+interface/frontend/node_modules/
+interface/frontend/dist/
+frontend/node_modules/
+frontend/dist/
+
+# Logs & OS
+*.log
+.DS_Store
+Thumbs.db
+.env

@@ -1,0 +1,30 @@
+experiments:
+  seed: 42
+  holdout_strategy: dictionary_level
+  configs:
+    - id: E4
+      name: "Sequence-Labeling Baseline"
+      use_genome: false
+      parser: sequence_labeler
+    - id: E8
+      name: "Full ARGON without Dictionary Genome (Ablation)"
+      use_genome: false
+      parser: grammar_aware
+    - id: E5
+      name: "Dictionary Genome (Introduction-Only)"
+      use_genome: true
+      intro_only: true
+      parser: grammar_aware
+    - id: E7
+      name: "Full ARGON (OCR + Genome + Feedback + LEX)"
+      use_genome: true
+      use_feedback: true
+      parser: grammar_aware
+    - id: E12
+      name: "ARGON-LEX on Gold Transcription"
+      input_mode: gold_transcription
+      use_genome: true
+    - id: E13
+      name: "ARGON-LEX on Predicted ARGON-OCR Transcription"
+      input_mode: predicted_ocr
+      use_genome: true

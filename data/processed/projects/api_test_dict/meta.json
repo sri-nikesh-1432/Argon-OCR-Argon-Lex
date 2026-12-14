@@ -1,0 +1,15 @@
+{
+  "dictionary_id": "api_test_dict",
+  "title": "API Test Dict",
+  "languages": [
+    "ibibio",
+    "en"
+  ],
+  "gloss_language_marker": "ge",
+  "num_pages": 1,
+  "has_intro": false,
+  "status": "processed",
+  "num_entries": 3,
+  "mdf_valid": true,
+  "runtime_seconds": 0.5153
+}
